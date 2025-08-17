@@ -1,0 +1,44 @@
+
+services:
+  db:
+    image: postgis/postgis:13-3.1 # PostGIS enabled image
+    container_name: bangalore_db
+    environment:
+      POSTGRES_USER: myuser
+      POSTGRES_PASSWORD: mypassword
+      POSTGRES_DB: bangalore_connect_db
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    restart: always
+
+  server:
+    build: ./server
+    container_name: bangalore_server
+    ports:
+      - "3001:3001"
+    depends_on:
+      - db
+    volumes:
+      - ./server:/app # Mount local code for live-reloading
+      - /app/node_modules # Do not overwrite node_modules in container
+    environment:
+      POSTGRES_USER: myuser
+      POSTGRES_PASSWORD: mypassword
+      POSTGRES_DB: bangalore_connect_db
+      POSTGRES_HOST: db # Service name from above
+      PORT: 3001
+    restart: unless-stopped
+
+  nginx:
+    build: ./client
+    container_name: bangalore_client
+    ports:
+      - "8080:80" # Access the app at http://localhost:8080
+    depends_on:
+      - server
+    restart: unless-stopped
+
+volumes:
+  pgdata: # This persists your database data
